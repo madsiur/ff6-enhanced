@@ -1,0 +1,14 @@
+$306000-$3069FF copy of $7E1600-$7E1FFF (slot 1)
+$306A00-$307FFF sram expansion (slot 1)                   
+$316000-$3169FF copy of $7E1600-$7E1FFF (slot 2)
+$316A00-$317FFF sram expansion (slot 2)
+$326000-$3269FF copy of $7E1600-$7E1FFF (slot 3)
+$326A00-$327FFF sram expansion (slot 3)
+$336000-$3375FF game common SRAM
+$337600-$337EFF unused
+$337F00         last altered savefile
+$337F01         rng index
+$337F08         fixed value #$E41B
+$337F0A         fixed value #$E41B
+$337F0C         fixed value #$E41B
+$337F0E         fixed value #$E41B
