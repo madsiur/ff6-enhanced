@@ -12,16 +12,22 @@ if __name__ == "__main__":
     with open(rom_path, 'rb') as rom_file:
         rom_bytes = bytearray(rom_file.read())
 
-    checksum_offset = 0xFFDC  # 0x7FDC for LoROM
+    checksum_offsets = [0xFFDC]  # 0x7FDC for LoROM
+    if len(rom_bytes) > 0x400000:
+        # ExHiROM: the SNES sees the header at 0x40FFC0
+        checksum_offsets.append(0x40FFDC)
+
     checksum = np.array([0xAAAA, 0x5555], dtype=np.uint16)
 
-    # write a dummy checksum in the SNES header
-    rom_bytes[checksum_offset:checksum_offset+4] = checksum.tobytes()
+    # write a dummy checksum in the SNES headers
+    for offset in checksum_offsets:
+        rom_bytes[offset:offset+4] = checksum.tobytes()
 
     # read the ROM data and calculate the SNES checksum
     checksum[1] = rt.mirror_sum(rom_bytes)
     checksum[0] = checksum[1] ^ 0xFFFF
-    rom_bytes[checksum_offset:checksum_offset+4] = checksum.tobytes()
+    for offset in checksum_offsets:
+        rom_bytes[offset:offset+4] = checksum.tobytes()
 
     # print the result
     print('SNES Checksum: 0x%04X' % checksum[1])
