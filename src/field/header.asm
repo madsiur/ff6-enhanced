@@ -59,10 +59,10 @@ SnesHeader:
 .else
         .byte   "FINAL FANTASY 6      " ; rom title (J)
 .endif
-        .byte   $31                     ; HiROM, FastROM
+        .byte   $35                     ; ExHiROM, FastROM
         .byte   $02                     ; rom + ram + sram
-        .byte   $0c                     ; rom size: 48 Mbit
-        .byte   $03                     ; sram size: 64 kbit
+        .byte   $0d                     ; rom size: 64 Mbit
+        .byte   $05                     ; sram size: 256 kbit
 .if LANG_EN
         .byte   $01                     ; destination: north america
         .byte   $33                     ; use extended header
@@ -88,3 +88,63 @@ HeaderChecksum:
         .res    2
 
 ; ------------------------------------------------------------------------------
+
+; ExHiROM: banks $00-$3f mirror $40+, so the cpu reads these copies
+
+.segment "interrupt_ex"
+
+        fixed_block $10
+        sei
+        clc
+        xce
+        jml     Reset
+        end_fixed_block $ff
+        jml     $001500                 ; nmi
+        jml     $001504                 ; irq
+
+; ------------------------------------------------------------------------------
+
+.segment "snes_header_ext_ex"
+
+.if LANG_EN
+        fixed_block $10
+        .byte   "C3"                    ; publisher: squaresoft
+        .byte   "F6  "                  ; game code
+        end_fixed_block 0
+.endif
+
+; ------------------------------------------------------------------------------
+
+.segment "snes_header_ex"
+
+.if LANG_EN
+        .byte   "FINAL FANTASY 3      " ; rom title (U)
+.else
+        .byte   "FINAL FANTASY 6      " ; rom title (J)
+.endif
+        .byte   $35                     ; ExHiROM, FastROM
+        .byte   $02                     ; rom + ram + sram
+        .byte   $0d                     ; rom size: 64 Mbit
+        .byte   $05                     ; sram size: 256 kbit
+.if LANG_EN
+        .byte   $01                     ; destination: north america
+        .byte   $33                     ; use extended header
+.else
+        .byte   $00                     ; destination: japan
+        .byte   $c3                     ; publisher: squaresoft
+.endif
+        .byte   ROM_VERSION             ; revision number (0 or 1)
+        .word   0                       ; checksum (calculate later)
+        .word   $ffff                   ; inverse checksum
+
+; ------------------------------------------------------------------------------
+
+.segment "vectors_ex"
+
+        .res    10
+        .addr   JmpNMI
+        .res    2
+        .addr   JmpIRQ
+        .res    12
+        .addr   JmpReset
+        .res    2
