@@ -58,6 +58,11 @@ def write_asset_file(asset_bytes, asset_path, format=None):
         with open(build_path, 'wb') as f:
             f.write(asset_bytes)
 
+        # the stencil was extracted before the graphics, so mark it as
+        # up to date to keep make from regenerating it
+        if format == 'stc':
+            os.utime(os.path.splitext(build_path)[0] + '.stn')
+
     return raw_bytes
 
 

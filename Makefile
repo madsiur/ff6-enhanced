@@ -46,7 +46,7 @@ ifneq ($(ROM_VERSION), 0)
 endif
 
 # list of modules
-MODULES := field btlgfx battle data menu sound cutscene event world gfx text
+MODULES := field btlgfx battle data menu sound cutscene event world gfx text expansion
 
 # object files
 OBJ_FILES := $(foreach M,$(MODULES),$(OBJ_DIR)/$(M).o)
@@ -301,12 +301,12 @@ monster_gfx: $(MONSTER_COMPRESSED_FILES) $(MONSTER_STENCIL_FILES)
 # rule for non-localized files
 $(BUILD_DIR)/%.stc $(BUILD_DIR)/%.stn: %
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/monster_stencil.py $< $@
+	$(PYTHON) tools/monster_stencil.py $< $(BUILD_DIR)/$*.stc
 
 # rule for localized files
 $(BUILD_DIR)/%.stc $(BUILD_DIR)/%.stn: $(BUILD_DIR)/%
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/monster_stencil.py $< $@
+	$(PYTHON) tools/monster_stencil.py $< $(BUILD_DIR)/$*.stc
 
 # -----------------------------------------------------------------------------
 # general python script rules
