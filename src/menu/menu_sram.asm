@@ -7,41 +7,20 @@
 CheckSRAM:
 @7023:  longa
         lda     #$e41b                  ; fixed value
-        cmp     $307ff8
+        cmp     $337f08
         beq     @7047
-        cmp     $307ffa
+        cmp     $337f0a
         beq     @7047
-        cmp     $307ffc
+        cmp     $337f0c
         beq     @7047
-        cmp     $307ffe
+        cmp     $337f0e
         beq     @7047
         shorta
-        jsr     ClearSRAM
+        jsl     ClearSRAM_far
         clc
         rts
 @7047:  shorta
         sec
-        rts
-
-; ------------------------------------------------------------------------------
-
-; [ clear sram ]
-
-ClearSRAM:
-@704b:  phb
-        lda     #$30
-        pha
-        plb
-        ldx     #0
-        longa
-@7055:  stz     $6000,x                 ; clear 30/6000-30/7fff
-        inx2
-        stz     $6000,x
-        inx2
-        cpx     #$2000
-        bne     @7055
-        shorta
-        plb
         rts
 
 ; ------------------------------------------------------------------------------
@@ -68,10 +47,10 @@ ResetMenuCursorMemory:
 ValidateSRAM:
 @7083:  longa
         lda     #$e41b                  ; set fixed value
-        sta     $307ff8
-        sta     $307ffa
-        sta     $307ffc
-        sta     $307ffe
+        sta     $337f08
+        sta     $337f0a
+        sta     $337f0c
+        sta     $337f0e
         shorta
         rts
 

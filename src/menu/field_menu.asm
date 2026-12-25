@@ -479,7 +479,7 @@ InitStatusCursor:
         bne     @1d36       ; branch if slot 2 is valid
         ldy     z95
         beq     @1d3c       ; branch if slot 3 is not valid
-@1d36:  lda     $307ff0     ; most recently saved slot
+@1d36:  lda     $337f00     ; most recently saved slot
         sta     z4e         ; set current position
 @1d3c:  jsr     InitGameLoadCursor
         jsr     CreateCursorTask
@@ -2707,6 +2707,7 @@ ReloadSkillsMenu:
         jsr     CreateMosaicTask
 @2a06:  rts
 @2a07:  jsr     PlaySelectSfx
+        jsl     ClearCommonSRAM_far
         jsr     ResetGameTime
         lda     #1
         sta     rSelSaveSlot
@@ -2749,6 +2750,7 @@ ResetGameTime:
         sta     rGameTimeSeconds
         lda     zSelSaveSlot
         sta     rSaveSlotToLoad
+        jsl     LoadCommonSRAM_far
         lda     #MENU_STATE::TERMINATE
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT

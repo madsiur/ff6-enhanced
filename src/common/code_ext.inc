@@ -32,4 +32,8 @@ CODE_EXT_INC = 1
 .global PushMode7Vars_ext, PopMode7Vars_ext, UpdateMode7Circle_ext
 .global MagitekTrain_ext, FalconEnding_ext
 
+; expansion module (bank $f0)
+.global SaveSlotToSRAM_far, LoadSlotFromSRAM_far
+.global LoadCommonSRAM_far, ClearCommonSRAM_far, ClearSRAM_far
+
 .endif

@@ -240,9 +240,9 @@ OpenMenuTypeTbl:
 
 .proc GameLoadMenu
         array_label MENU_TYPE, MENU_TYPE::GAME_LOAD
-        lda     $307ff1                 ; increment random number seed
+        lda     $337f01                 ; increment random number seed
         inc
-        sta     $307ff1
+        sta     $337f01
         jsl     InitCtrl
         jsr     CheckSRAM
         bcc     SRAMInvalid             ; branch if sram is invalid

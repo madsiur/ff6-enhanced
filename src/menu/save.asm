@@ -23,6 +23,8 @@ LoadSavedGame:
         jsr     CheckSaveSlotChecksum
         beq     @1514                   ; branch if checksum invalid
         jsr     PopTimers
+        lda     rSaveSlotToLoad
+        jsl     LoadCommonSRAM_far
         clr_a                           ; return 0
         bra     @1518
 @1514:  shorta
@@ -42,7 +44,7 @@ CopyGameDataToSRAM:
 .if LANG_EN
         and     #%11
 .endif
-        sta     $307ff0                 ; set game slot
+        sta     $337ff0                 ; set game slot
         sta     rSelSaveSlot
         pha
         ldy     rGameTimeHours
@@ -52,49 +54,17 @@ CopyGameDataToSRAM:
         jsr     PushTimers
         jsr     CalcSaveSlotChecksum
         ldy     ze7
-        sty     $1ffe       ; save checksum
-        clr_a
-        pla
-        asl
-        tax
-        longa
-        lda     f:SRAMSlotPtrs,x
-        tax
-        shorta
-        ldy     zZero
-@154d:  lda     $1600,y     ; copy saved game data to sram
-        sta     $306000,x
-        inx
-        iny
-        cpy     #$0a00
-        bne     @154d
+        sty     $1ffe                   ; save checksum
+        pla                             ; A = save slot (1..3)
+        jsl     SaveSlotToSRAM_far
         jmp     ValidateSRAM
-
-; pointers to saved game data in sram
-SRAMSlotPtrs:
-@155e:  .word   $0000,$0000,$0a00,$1400
 
 ; ------------------------------------------------------------------------------
 
 ; [ load saved game data ]
 
 LoadSaveSlot:
-@1566:  xba
-        lda     zZero
-        xba
-        asl
-        tax
-        longa
-        lda     f:SRAMSlotPtrs,x   ; pointer to saved game data
-        tax
-        shorta
-        ldy     zZero
-@1577:  lda     $306000,x
-        sta     $1600,y
-        inx
-        iny
-        cpy     #$0a00
-        bne     @1577
+@1566:  jsl     LoadSlotFromSRAM_far
         rts
 
 ; ------------------------------------------------------------------------------

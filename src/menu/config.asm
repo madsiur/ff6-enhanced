@@ -427,7 +427,7 @@ LoadSaveSlot2WindowGfx:
         sty     zDMA1Dest
         ldy     z93
         beq     @3acc
-        lda     $30714e
+        lda     $31674e
         bra     @3acd
 @3acc:  clr_a
 @3acd:  jsr     InitTfrWindowGfx
@@ -444,7 +444,7 @@ LoadSaveSlot3WindowGfx:
         sty     zDMA1Dest
         ldy     z95
         beq     @3ae8
-        lda     $307b4e
+        lda     $32674e
         bra     @3ae9
 @3ae8:  clr_a
 @3ae9:  jsr     InitTfrWindowGfx
@@ -473,7 +473,7 @@ LoadSaveSlot1WindowPal:
 LoadSaveSlot2WindowPal:
 @3b09:  ldy     z93
         beq     @3b13
-        lda     $30714e
+        lda     $31674e
         bra     @3b14
 @3b13:  clr_a
 @3b14:  ldx     #$0020
@@ -487,7 +487,7 @@ LoadSaveSlot2WindowPal:
 LoadSaveSlot3WindowPal:
 @3b1d:  ldy     z95
         beq     @3b27
-        lda     $307b4e
+        lda     $32674e
         bra     @3b28
 @3b27:  clr_a
 @3b28:  ldx     zZero

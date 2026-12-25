@@ -5079,10 +5079,10 @@ EventCmd_ab:
 @b91b:  lda     #MENU_TYPE::GAME_LOAD
         sta     $0200
         jsr     OpenMenu
-        lda     $307ff1                 ; add 13 to random number seed
+        lda     $337f01                 ; add 13 to random number seed
         clc
         adc     #$0d
-        sta     $307ff1
+        sta     $337f01
         sta     $1f6d                   ; init random numbers
         sta     $1fa1
         sta     $1fa2
