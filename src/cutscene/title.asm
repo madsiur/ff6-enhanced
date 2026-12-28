@@ -25,7 +25,7 @@ TitleMain:
         phd
         jsr     InitCutscene
         jsr     InitTitle
-.if LANG_EN
+.if TITLE_EN
         jsr     SplashLoop
 .endif
         jsr     TitleLoop
@@ -174,7 +174,7 @@ TitleStateTbl:
 
 ; ------------------------------------------------------------------------------
 
-.if LANG_EN
+.if TITLE_EN
 
 ; [ splash screen main loop ]
 
@@ -271,7 +271,7 @@ SplashState_01:
 ; [ title screen $00: init ]
 
 TitleState_00:
-.if !LANG_EN
+.if !TITLE_EN
         ldx     #$3100
         ldy     #near WhitePal
         jsr     LoadPal
@@ -378,7 +378,7 @@ TitleState_02:
 @5297:  ldy     $15
         bne     @52a5
         jsr     InitTitleHDMA
-.if !LANG_EN
+.if !TITLE_EN
         lda     #0
         ldy     #near _7e5323
         jsr     CreateTask
@@ -427,7 +427,7 @@ TitleState_04:
         inc     $19
         ldy     #240
         sty     $15
-.if !LANG_EN
+.if !TITLE_EN
         lda     #0
         ldy     #near DefaultAnimTask
         jsr     CreateTask
@@ -456,7 +456,7 @@ TitleState_05:
         inc     $19
         ldy     #960
         sty     $15
-.if LANG_EN
+.if TITLE_EN
         jsr     _7e5306
 .else
         lda     #0
@@ -479,7 +479,7 @@ TitleState_05:
 
 ; ------------------------------------------------------------------------------
 
-.if LANG_EN
+.if TITLE_EN
 
 ; [  ]
 
@@ -610,7 +610,7 @@ TitleState_0b:
 
 ; ------------------------------------------------------------------------------
 
-.if !LANG_EN
+.if !TITLE_EN
 
 _7e5323:
 @5323:  tax
@@ -845,7 +845,7 @@ _7e54c1:
         beq     @54d6
         ldx     $1d
         lda     $3900,x
-.if LANG_EN
+.if TITLE_EN
         cmp     #$40
 .else
         cmp     #$2a
@@ -864,7 +864,7 @@ _7e54c1:
 
 _7e54da:
 @54da:
-.if LANG_EN
+.if TITLE_EN
         lda     #$40
 .else
         lda     #$2a
@@ -876,7 +876,7 @@ _7e54da:
         sta     f:hWRDIVB
         nop5
         stz     $f2
-.if LANG_EN
+.if TITLE_EN
         ldy     #$00fc
 .else
         ldy     #$00a0
@@ -1286,11 +1286,5 @@ TitleLightningSprite6:
 
 TitleLightningSprite7:
         .incbin "assets/gfx/title/lightning_7.obj"
-
-; ------------------------------------------------------------------------------
-
-; unused
-@57d7:  .byte   $40,$a8,$40,$70,$b0,$48,$68,$a8,$70,$68,$60,$a8,$80,$d0
-        .byte   $88,$58,$90,$a8,$98,$88,$50,$58,$70,$60,$90,$60,$10,$78
 
 ; ------------------------------------------------------------------------------
