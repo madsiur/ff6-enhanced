@@ -21,6 +21,11 @@
 
 ; ------------------------------------------------------------------------------
 
+; title screen: 0 = FF6j (logo, no splash screen), 1 = FF3us
+TITLE_EN = 0
+
+; ------------------------------------------------------------------------------
+
 .include "src/gfx/map_gfx.inc"
 
 ; ------------------------------------------------------------------------------
@@ -126,7 +131,7 @@ DecompCutsceneProg:
 
 .segment "cutscene_lz"
 
-; c2/686c
+; f0/0000
 CutsceneProg:
 
 ; ------------------------------------------------------------------------------
@@ -1143,7 +1148,7 @@ _7e7870:
         inx4
         cpx     #$0380
         bne     @7877
-.if !LANG_EN
+.if !TITLE_EN
         clr_ax
 @7811:  sta     $3ea2,x
         inx4
@@ -1154,7 +1159,7 @@ _7e7870:
         lda     #$0100
 @7888:  sta     $3dfc,x
         inx4
-.if LANG_EN
+.if TITLE_EN
         cpx     #$0104
 .else
         cpx     #$00c4
@@ -1238,7 +1243,7 @@ LoadTitleGfx:
         sty     $e7
         lda     #^IntroFlamesBG3Tiles
         sta     $e9
-.if LANG_EN
+.if TITLE_EN
         ldy     #$0200                  ; size = $0200
 .else
         ldy     #$01c0                  ; size = $01c0
@@ -1262,7 +1267,7 @@ LoadTitleGfx:
         sty     $e7
         lda     #$7f
         sta     $e9
-.if LANG_EN
+.if TITLE_EN
         ldy     #$0200                  ; size = $0200
 .else
         ldy     #$01c0                  ; size = $01c0
@@ -1324,7 +1329,7 @@ LoadTitleGfx:
         sty     $e7
         lda     #$7f
         sta     $e9
-.if LANG_EN
+.if TITLE_EN
         ldy     #sizeof_TitleTiles
         sty     $eb
         ldy     #$0777
@@ -1344,7 +1349,7 @@ LoadTitleGfx:
         sty     $eb
         stz     $ed
         stz     $ee
-.if LANG_EN
+.if TITLE_EN
         ldy     #$6770
 .else
         ldy     #$6800
@@ -1423,7 +1428,7 @@ _7e7a33:
 
 _7e7a4c:
 @7a4c:  clr_ay
-.if LANG_EN
+.if TITLE_EN
         lda     #$0777
 .else
         lda     #$0787
@@ -1450,13 +1455,13 @@ TitleTextAnim2:
 
 ; in the Japanese version this is actually the red magitek armor
 TitleTextSprite1:
-        .incbin "assets/gfx/title/copyright_0.obj"
+        .incbin "src/cutscene/title_jp/copyright_0.jp.obj"
 
 ; "Nintendo"
 
 ; in the Japanese version this one is the copyright
 TitleTextSprite2:
-        .incbin "assets/gfx/title/copyright_1.obj"
+        .incbin "src/cutscene/title_jp/copyright_1.jp.obj"
 
 ; ------------------------------------------------------------------------------
 
@@ -1552,17 +1557,17 @@ ReplaceCloudTilesAboveTown:
 
 ; ------------------------------------------------------------------------------
 
-.if !LANG_EN
+.if !TITLE_EN
 
 ; red gradient for magitek armor -> sprite palette 0
 TitleRedArmorPal:
-        .incbin "assets/gfx/title/red_armor.pal"
+        .incbin "src/cutscene/title_jp/red_armor.jp.pal"
 
 .endif
 
 ; title copyright text -> sprite palette 1, 2
 TitleSpritePal:
-        .incbin "assets/gfx/title/sprite.pal"
+        .incbin "src/cutscene/title_jp/sprite.jp.pal"
 
 ; dark palette
 TitleDarkPal:
@@ -1574,7 +1579,7 @@ TitleFlamesPal:
 
 ; bg palettes for intro state 3 -> bg palette 1
 _7e7ba3:
-.if LANG_EN
+.if TITLE_EN
         .incbin "assets/gfx/title/light_bg3.pal"
 .else
         .incbin "assets/gfx/title/dark_bg3.pal"
@@ -1636,7 +1641,7 @@ OpeningFontGfx:
 
 ; 7f/7930
 IntroFlamesBG3Tiles:
-        .incbin "assets/gfx/title/flames_bg3.scr"
+        .incbin "src/cutscene/title_jp/flames_bg3.jp.scr"
 
 ; 7f/7b30
 IntroFlamesBG3Gfx:
@@ -1644,7 +1649,7 @@ IntroFlamesBG3Gfx:
 
 ; 7f/81e0
 IntroFlamesTiles:
-        .incbin "assets/gfx/title/flames.scr"
+        .incbin "src/cutscene/title_jp/flames.jp.scr"
 
 ; 7f/83e0
 IntroFlamesGfx:
@@ -1653,17 +1658,17 @@ IntroFlamesGfx:
 
 ; 7f/8be0
 TitleTiles:
-        .incbin "assets/gfx/title/game_title.scr"
+        .incbin "src/cutscene/title_jp/game_title.jp.scr"
         calc_size TitleTiles
 
 ; 7f/8de0
 TitleBGGfx:
-        .incbin "assets/gfx/title/game_title.4bpp"
+        .incbin "src/cutscene/title_jp/game_title.jp.4bpp"
         calc_size TitleBGGfx
 
 ; 7f/9ef0
 TitleSpriteGfx:
-        .incbin "assets/gfx/title/sprite.4bpp"
+        .incbin "src/cutscene/title_jp/sprite.jp.4bpp"
         calc_size TitleSpriteGfx
 
 .popseg
