@@ -24,6 +24,7 @@ TitleMain:
         phb
         phd
         jsr     InitCutscene
+        jsr     SquareIntro             ; fat chocobo intro
         jsr     InitTitle
 .if TITLE_EN
         jsr     SplashLoop
@@ -96,6 +97,289 @@ InitInterrupts:
         sta     $1503
         sta     $1507
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ squaresoft intro ]
+
+; the fat chocobo falls on the squaresoft logo and bounces
+
+SQUARE_CHOCO_X = 64             ; x position of chocobo
+SQUARE_CHOCO_FLOOR = 58         ; y position of chocobo when it's on the logo
+SQUARE_GRAVITY = $0030          ; 0.25 pixels per frame^2
+SQUARE_MIN_BOUNCE = $0080       ; stop bouncing below this speed
+
+zChocoY := $40                  ; y position (signed, +8.8)
+zChocoSpeed := $42              ; falling speed (+8.8)
+zLogoShake := $44               ; logo shake amplitude (pixels)
+zChocoRest := $45               ; set when the chocobo stops bouncing
+zSpriteXY := $46
+zSpriteTile := $48
+zSpriteRowY := $4a
+
+.proc SquareIntro
+        jsr     InitHWRegs
+        jsr     InitRAM
+        jsr     ClearVRAM
+        jsr     ResetTasks
+        jsr     LoadSquareGfx
+        ldy     #$8000                  ; start above the screen (y = -128)
+        sty     zChocoY
+        ldy     $00
+        sty     zChocoSpeed
+        sty     zLogoShake              ; also clears zChocoRest
+        ldy     #60                     ; show the logo alone for 1 second
+        sty     $15
+Loop:   jsr     UpdateSquareLogo
+        jsr     DrawSquareChoco
+        jsr     WaitVBlank
+        lda     $06
+        bit     #$80
+        bne     FadeOut                 ; branch if A button is pressed
+        lda     $32
+        cmp     #$0f
+        beq     :+
+        inc     $32                     ; fade in
+:       ldy     $15
+        bne     Loop
+        lda     zChocoRest
+        bne     Wark                    ; branch if done bouncing
+        ldy     zChocoY
+        cpy     #$8000
+        bne     :+                      ; branch if already falling
+        lda     #SFX::FALLING
+        jsr     PlaySquareSfx
+:       jsr     MoveSquareChoco
+        bra     Loop
+Wark:   dec
+        bne     FadeOut                 ; branch if already played
+        inc     zChocoRest
+        lda     #SFX::CHOCOBO
+        jsr     PlaySquareSfx
+        ldy     #90                     ; wait 1.5 seconds before fading out
+        sty     $15
+        bra     Loop
+FadeOut:
+        lda     $32
+        beq     Done
+        dec     $32
+        jsr     WaitVBlank
+        bra     FadeOut
+Done:   jmp     DisableInterrupts
+.endproc  ; SquareIntro
+
+; ------------------------------------------------------------------------------
+
+; [ play squaresoft intro sound effect ]
+
+; A: sound effect index
+
+.proc PlaySquareSfx
+        sta     f:$001301
+        lda     #$18                    ; spc command $18 (play game sound effect)
+        sta     f:$001300
+        lda     #$80                    ; pan = center
+        sta     f:$001302
+        jsl     ExecSound_ext
+        rts
+.endproc  ; PlaySquareSfx
+
+; ------------------------------------------------------------------------------
+
+; [ load squaresoft intro graphics ]
+
+.proc LoadSquareGfx
+        lda     #^SquareLogoGfx
+        sta     $e9
+        ldy     #near SquareLogoGfx
+        sty     $e7
+        ldy     #sizeof_SquareLogoGfx
+        sty     $eb
+        ldy     $00
+        sty     $ed
+        ldy     #$3000                  ; destination = $3000 (vram)
+        jsr     TfrVRAM
+        ldy     #near SquareChocoGfx
+        sty     $e7
+        ldy     #sizeof_SquareChocoGfx
+        sty     $eb
+        ldy     #$6000                  ; destination = $6000 (vram)
+        jsr     TfrVRAM
+        ldy     #near SquareLogoTiles
+        sty     $e7
+        ldy     #sizeof_SquareLogoTiles
+        sty     $eb
+        ldy     #$0400                  ; set palette 1
+        sty     $ed
+        ldy     #$02e0                  ; destination = $02e0 (vram), row 23
+        jsr     TfrVRAM
+        ldx     #$3000
+        ldy     #near BlackPal
+        jsr     LoadPal
+        ldx     #$3020
+        ldy     #near SquareLogoPal
+        jsr     LoadPal
+        ldx     #$3100
+        ldy     #near SquareChocoPal
+        jsr     LoadPal
+        ldx     #$aaaa                  ; use 32x32 sprites
+        stx     $0500
+        stx     $0502
+        rts
+.endproc  ; LoadSquareGfx
+
+; ------------------------------------------------------------------------------
+
+; [ update chocobo position ]
+
+.proc MoveSquareChoco
+        longa_clc
+        lda     zChocoSpeed
+        adc     #SQUARE_GRAVITY
+        sta     zChocoSpeed
+        clc
+        adc     zChocoY
+        sta     zChocoY
+        bmi     Done                    ; return if above the top of the screen
+        cmp     #SQUARE_CHOCO_FLOOR << 8
+        bcc     Done                    ; return if above the logo
+        lda     #SQUARE_CHOCO_FLOOR << 8
+        sta     zChocoY
+        shorta
+        lda     zChocoSpeed + 1         ; the faster it falls, the more it shakes
+        lsr
+        inc
+        sta     zLogoShake
+        lda     #SFX::FLOOR_SWITCH
+        jsr     PlaySquareSfx
+        longa
+        lda     zChocoSpeed             ; bounce at 3/8 of the falling speed
+        lsr2
+        sta     zChocoSpeed
+        lsr
+        clc
+        adc     zChocoSpeed
+        cmp     #SQUARE_MIN_BOUNCE
+        bcc     Stop
+        neg_a
+        sta     zChocoSpeed
+Done:   shorta
+        rts
+Stop:   shorta
+        inc     zChocoRest
+        ldy     #60                     ; wait 0.5 seconds before the wark
+        sty     $15
+        rts
+.endproc  ; MoveSquareChoco
+
+; ------------------------------------------------------------------------------
+
+; [ update logo position ]
+
+.proc UpdateSquareLogo
+        lda     $18
+        and     #%11
+        bne     :+
+        lda     zLogoShake
+        beq     :+
+        dec     zLogoShake
+:       longa
+        lda     $18                     ; move up and down every 2 frames
+        lsr2
+        lda     zLogoShake
+        and     #$00ff
+        bcc     :+
+        neg_a
+:       dec
+        sta     $27                     ; bg1 vertical scroll
+        shorta
+        rts
+.endproc  ; UpdateSquareLogo
+
+; ------------------------------------------------------------------------------
+
+; [ draw chocobo ]
+
+; 128x128 pixels (4x4 large sprites)
+
+.proc DrawSquareChoco
+        ldx     $00
+        longa
+        lda     zChocoY + 1
+        and     #$00ff
+        cmp     #$0080
+        bcc     :+
+        ora     #$ff00
+:       sta     zSpriteRowY
+        lda     #$3000                  ; tile $00, palette 0, priority 3
+        sta     zSpriteTile
+RowLoop:
+        ldy     zSpriteRowY
+        tya
+        clc
+        adc     #31
+        bpl     :+
+        ldy     #$00e0                  ; hide sprites above the screen
+:       tya
+        xba
+        and     #$ff00
+        ora     #SQUARE_CHOCO_X
+        sta     zSpriteXY
+        ldy     #4
+ColLoop:
+        lda     zSpriteXY
+        sta     $0300,x
+        clc
+        adc     #32
+        sta     zSpriteXY
+        lda     zSpriteTile
+        sta     $0302,x
+        clc
+        adc     #4
+        sta     zSpriteTile
+        inx4
+        dey
+        bne     ColLoop
+        lda     zSpriteTile             ; next row of sprites
+        clc
+        adc     #$0030
+        sta     zSpriteTile
+        lda     zSpriteRowY
+        clc
+        adc     #32
+        sta     zSpriteRowY
+        cpx     #$0040
+        bne     RowLoop
+        shorta
+        rts
+.endproc  ; DrawSquareChoco
+
+; ------------------------------------------------------------------------------
+
+SquareLogoPal:
+        .incbin "src/cutscene/square_intro/logo.pal"
+
+SquareChocoPal:
+        .incbin "src/cutscene/square_intro/choco.pal"
+
+; ------------------------------------------------------------------------------
+
+.pushseg
+.segment "square_intro_gfx"
+
+SquareLogoGfx:
+        .incbin "src/cutscene/square_intro/logo.4bpp"
+        calc_size SquareLogoGfx
+
+SquareLogoTiles:
+        .incbin "src/cutscene/square_intro/logo.scr"
+        calc_size SquareLogoTiles
+
+SquareChocoGfx:
+        .incbin "src/cutscene/square_intro/choco.4bpp"
+        calc_size SquareChocoGfx
+
+.popseg
 
 ; ------------------------------------------------------------------------------
 
