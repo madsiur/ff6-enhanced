@@ -18,6 +18,7 @@
 .include "src/common/macros.inc"
 .include "src/common/code_ext.inc"
 .include "src/menu/menu.mac"
+.include "src/sound/sfx.inc"
 
 ; ------------------------------------------------------------------------------
 
