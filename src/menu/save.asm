@@ -44,7 +44,7 @@ CopyGameDataToSRAM:
 .if LANG_EN
         and     #%11
 .endif
-        sta     $337ff0                 ; set game slot
+        sta     $337f00                 ; set game slot
         sta     rSelSaveSlot
         pha
         ldy     rGameTimeHours
