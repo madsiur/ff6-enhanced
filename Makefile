@@ -54,7 +54,7 @@ OBJ_FILES := $(foreach M,$(MODULES),$(OBJ_DIR)/$(M).o)
 # ROM filename
 ROM_PATH := $(ROM_DIR)/ff6-$(LANG).sfc
 
-.PHONY: all rip clean distclean mml localized spc wav rng event monster_gfx text dte lz
+.PHONY: all rip clean distclean mml localized spc wav rng event monster_gfx text dte lz prettify
 
 # disable default suffix rules
 .SUFFIXES:
@@ -247,6 +247,25 @@ $(MENU_TEXT_BUILD): $(MENU_TEXT_SRC)
 	$(PYTHON) tools/encode_menu_text.py $< $@
 
 # -----------------------------------------------------------------------------
+# variable-width text rules
+# -----------------------------------------------------------------------------
+
+PRETTIFY_DIR := src/text/prettify
+PRETTIFY_SRC := $(wildcard $(PRETTIFY_DIR)/in/*.txt) \
+	$(PRETTIFY_DIR)/menu-font.png $(PRETTIFY_DIR)/prettify.sh tools/prettify.py
+PRETTIFY_FILES := $(addprefix $(PRETTIFY_DIR)/out/, \
+	menu_main_2bpp.bin menu_main_2bpp_map.asm menu_main_4bpp.bin \
+	menu_main_wounded_4bpp.bin menu_font_2bpp.bin menu_font_2bpp_width.bin)
+
+prettify: $(PRETTIFY_FILES)
+
+# the script makes all files at once
+$(PRETTIFY_FILES) &: $(PRETTIFY_SRC)
+	@bash $(PRETTIFY_DIR)/prettify.sh > /dev/null
+
+$(OBJ_DIR)/menu.o: $(PRETTIFY_FILES)
+
+# -----------------------------------------------------------------------------
 # song/sfx script rules
 # -----------------------------------------------------------------------------
 
@@ -336,6 +355,7 @@ distclean: clean
 	rm -rf assets/data
 	rm -rf assets/gfx
 	rm -rf assets/sound
+	rm -rf $(PRETTIFY_DIR)/out
 	$(PYTHON) tools/clean_text.py
 
 # -----------------------------------------------------------------------------
