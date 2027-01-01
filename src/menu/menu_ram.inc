@@ -178,6 +178,11 @@
         ram_word zcf
         ram_byte zd1
 
+        ; variable-width text
+        ram_word zPrettySlot            ; $d2
+        ram_word zPrettyTextLen         ; $d4
+        ram_word zPrettyTileSize        ; $d6
+
         .assert _ram_offset <= $e0, error, "Menu zero page RAM overfilled"
         _ram_offset .set $e0
 

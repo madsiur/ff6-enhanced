@@ -3,6 +3,21 @@ MENU_MAC = 1
 
 ; ------------------------------------------------------------------------------
 
+; [ call a near routine in bank $c3 from another bank ]
+
+; the routine's rts goes to an rtl in bank $c3, which returns to the caller
+
+.mac jsr_c3 routine
+        .local ret
+        phk
+        per     ret-1
+        pea     near OpenMenu::Done-1
+        jml     routine
+ret:
+.endmac
+
+; ------------------------------------------------------------------------------
+
 .mac _op_pos op, screen, xx, yy
         op near (BG_SCREEN::screen + (xx) * 2 + (yy) * 64)
 .endmac

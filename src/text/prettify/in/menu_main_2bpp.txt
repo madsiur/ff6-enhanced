@@ -1,0 +1,12 @@
+Gil
+Save Game
+Play Time
+Inventory
+Equipment
+Steps
+Skills
+Relics
+Status
+Settings
+Music
+Order

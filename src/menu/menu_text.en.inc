@@ -25,6 +25,7 @@ MENU_TEXT_INC = 1
 .define ZERO_CHAR                       "0"
 .define ELLIPSIS_CHAR                   "_"
 .define COLON_CHAR                      ":"
+.define SLASH_CHAR                      "/"
 .define GAUGE_EMPTY_CHAR                "{gauge_empty}"
 .define GAUGE_FULL_CHAR                 "{gauge_full}"
 .define GAUGE_LEFT_CHAR                 "{gauge_left}"

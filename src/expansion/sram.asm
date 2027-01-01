@@ -4,6 +4,8 @@
 ze0 := $e0
 ze2 := $e2
 
+COMMON_SRAM_SIZE = $0600
+
 ; ------------------------------------------------------------------------------
 
 ; [ save $1600-$1fff and common sram to a slot ]
@@ -29,7 +31,7 @@ Loop2:  lda     $336000,x
         sta     [ze0],y
         inx2
         iny2
-        cpx     #$1600
+        cpx     #COMMON_SRAM_SIZE
         bne     Loop2
         shorta0
         rtl
@@ -77,7 +79,7 @@ Loop:   lda     [ze0],y
         sta     $336000,x
         inx2
         iny2
-        cpx     #$1600
+        cpx     #COMMON_SRAM_SIZE
         bne     Loop
         shorta0
         rtl

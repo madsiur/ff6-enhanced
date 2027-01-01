@@ -41,7 +41,7 @@
         trb     zEnableHDMA
         lda     #$02        ; cursor 1 is active
         sta     z46
-        jsr     DrawMainMenu
+        jsl     DrawPrettyMenu_far      ; was: jsr DrawMainMenu
         lda     #0
         ldy     #near MainMenuCursorTask
         jsr     CreateTask
@@ -49,7 +49,7 @@
         jsr     InitMainScreenLayerHDMA
         ldy     #2                      ; bg1 vertical scroll = 2
         sty     zBG1VScroll
-        jsr     InitMainMenuBG3VScrollHDMA
+        jsl     InitPrettyBG3VScrollHDMA_far
         lda     #MENU_STATE::FIELD_MENU_SELECT
         sta     zNextMenuState
         lda     #MENU_STATE::FADE_IN
@@ -1862,7 +1862,8 @@ ScrollConfigPage:
 ; [ menu state $11: change party order ]
 
         array_label MENU_STATE, MENU_STATE::ORDER_SWAP
-@24a9:  jsr     UpdateTimeText
+@24a9:  jsr     InitDMA1BG3ScreenA
+        jsr     DisableDMA2
         lda     z22
         beq     @24e0
         cmp     #$0c
@@ -1871,10 +1872,7 @@ ScrollConfigPage:
         jsr     _c32dd1
         jsr     _c324ee
         jsr     ClearBG1ScreenA
-        jsr     DrawCharBlock1
-        jsr     DrawCharBlock2
-        jsr     DrawCharBlock3
-        jsr     DrawCharBlock4
+        jsl     RedrawPrettyCharBlocks_far
         jsr     SwapSavedCharCursorPos
         jsr     InitDMA1BG1ScreenA
         jsr     InitCharSelectCursor
@@ -3384,6 +3382,7 @@ SelectMainMenuOptionTbl:
         .addr   SelectMainMenuOption_04
         .addr   SelectMainMenuOption_05
         .addr   SelectMainMenuOption_06
+        .addr   SelectMainMenuOption_07
 
 ; ------------------------------------------------------------------------------
 
@@ -3430,7 +3429,7 @@ SelectMainMenuOption_04:
 ; save
 SelectMainMenuOption_06:
 @2eaa:  lda     r0201                   ; branch if save is not enabled
-        bpl     @2ebf
+        bpl     SelectMainMenuOption_07
         jsr     PlaySelectSfx
         stz     zMenuState              ; MENU_STATE::FADE_OUT
         lda     #MENU_STATE::SAVE_INIT
@@ -3439,7 +3438,9 @@ SelectMainMenuOption_06:
         lda     #$04
         sta     z9f
         rts
-@2ebf:  jsr     PlayInvalidSfx
+; music (not implemented yet)
+SelectMainMenuOption_07:
+        jsr     PlayInvalidSfx
         jsr     CreateMosaicTask
         rts
 
@@ -3575,7 +3576,7 @@ MainMenuCursorTask_01:
 
 ; main menu cursor data
 MainMenuCursorProp:
-        cursor_prop {0, 0}, {1, 7}, NO_X_WRAP
+        cursor_prop {0, 0}, {1, 8}, NO_X_WRAP
 
 ; ------------------------------------------------------------------------------
 
@@ -3594,6 +3595,7 @@ MainMenuCursorPos:
         cursor_pos {@X_OFFSET, 78}
         cursor_pos {@X_OFFSET, 93}
         cursor_pos {@X_OFFSET, 108}
+        cursor_pos {@X_OFFSET, 123}
 
 ; ------------------------------------------------------------------------------
 
@@ -3915,29 +3917,6 @@ FadeInTaskTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ init bg (main menu) ]
-
-DrawMainMenu:
-@30f5:  jsr     InitFontColor
-        jsr     ClearBG2ScreenA
-        jsr     ClearBG2ScreenB
-        jsr     ClearBG1ScreenB
-        jsr     ClearBG3ScreenB
-        ldy     #near MainMenuOrderWindow1
-        jsr     DrawWindow
-        ldy     #near MainMenuOrderWindow2
-        jsr     DrawWindow
-        ldy     #near MainMenuCharWindow
-        jsr     DrawWindow
-        ldy     #near MainMenuOptionsWindow
-        jsr     DrawWindow
-        jsr     _c33170
-        jsr     DrawTime
-        jsr     DrawMainMenuListText
-        jmp     _c3319f
-
-; ------------------------------------------------------------------------------
-
 ; [ draw menu for confirming a save slot to save ]
 
 DrawGameSaveConfirmMenu:
@@ -4030,17 +4009,13 @@ _c331a8:
 ; main menu window data
 
 .if LANG_EN
-MainMenuOptionsWindow:                  window_pos BG2A, {23, 1}, {6, 13}
 MainMenuTimeWindow:                     window_pos BG2A, {23, 16}, {6, 2}
 .else
-MainMenuOptionsWindow:                  window_pos BG2A, {24, 1}, {5, 13}
 MainMenuTimeWindow:                     window_pos BG2A, {24, 16}, {5, 2}
 .endif
 MainMenuStepsWindow:                    window_pos BG2A, {22, 20}, {7, 5}
 MainMenuCharWindow:                     window_pos BG2A, {1, 1}, {28, 24}
 SaveChoiceWindow:                       window_pos BG2A, {22, 1}, {7, 10}
-MainMenuOrderWindow1:                   window_pos BG2B, {24, 1}, {7, 2}
-MainMenuOrderWindow2:                   window_pos BG2A, {30, 0}, {1, 2}
 
 ; ------------------------------------------------------------------------------
 
@@ -4064,31 +4039,6 @@ DrawGameLoadChoiceText:
         ldx     #near GameLoadChoiceTextList
         ldy     #sizeof_GameLoadChoiceTextList
         jsr     DrawPosKanaList
-        rts
-
-; ------------------------------------------------------------------------------
-
-; [ draw "item/skills/equip/relic/status/config/save" text ]
-
-DrawMainMenuListText:
-@31f3:  lda     #BG3_TEXT_COLOR::DEFAULT
-        sta     zTextColor
-        ldx     #near MainMenuOptionsTextList1
-        ldy     #sizeof_MainMenuOptionsTextList1
-        jsr     DrawPosList
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor
-        ldx     #near MainMenuOptionsTextList2
-        ldy     #sizeof_MainMenuOptionsTextList2
-        jsr     DrawPosKanaList
-        lda     r0201
-        bpl     @3216       ; branch if save is disabled
-        lda     #BG3_TEXT_COLOR::DEFAULT
-        bra     @3218
-@3216:  lda     #BG3_TEXT_COLOR::GRAY
-@3218:  sta     zTextColor
-        ldy     #near MainMenuSaveText
-        jsr     DrawPosKana
         rts
 
 ; ------------------------------------------------------------------------------
@@ -4128,24 +4078,7 @@ DrawGilStepsText:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw game time or timer ]
-
-DrawTime:
-@326c:  lda     $1188                   ; branch if timer 0 is not active
-        bit     #$10
-        beq     @3289
-        ldy     $1189
-        jsr     Div60
-        jsr     Div60
-        lda     ze7
-        sta     $1863
-        lda     hRDMPYL
-        sta     $1864
-        bra     _c33295
-@3289:  ldy     rGameTimeHours
-        sty     $1863
-        lda     rGameTimeSeconds
-        sta     $1865
+; [ draw game time ]
 
 _c33295:
 @3295:  lda     #BG3_TEXT_COLOR::DEFAULT
@@ -4652,7 +4585,8 @@ InitTextBuf:
 .proc UpdateTimeText
 
         jsr     InitDMA1BG3ScreenA
-        jmp     DrawTime
+        jsl     UpdatePrettyTime_far
+        rts
 
 .endproc  ; UpdateTimeText
 
@@ -5008,13 +4942,6 @@ MainMenuLabelTextList:
         .addr   MainMenuOrderText
         calc_size MainMenuLabelTextList
 
-MainMenuOptionsTextList1:
-@3729:  .addr   MainMenuItemText
-        .addr   MainMenuSkillsText
-        .addr   MainMenuRelicText
-        .addr   MainMenuStatusText
-        calc_size MainMenuOptionsTextList1
-
 CharBlock1SlashTextList:
 @3731:  .addr   CharBlock1HPSlashText
         .addr   CharBlock1MPSlashText
@@ -5059,11 +4986,6 @@ CharBlock4LabelTextList:
         .addr   CharBlock4MPText
         calc_size CharBlock4LabelTextList
 
-MainMenuOptionsTextList2:
-@3759:  .addr   MainMenuEquipText
-        .addr   MainMenuConfigText
-        calc_size MainMenuOptionsTextList2
-
 GameLoadChoiceTextList:
 @375d:  .addr   GameLoadYesText
         .addr   GameLoadNoText
@@ -5103,13 +5025,6 @@ CharBlock4MPText:               pos_text CHAR_BLOCK_4_MP
 CharBlock4HPSlashText:          pos_text CHAR_BLOCK_4_HP_SLASH
 CharBlock4MPSlashText:          pos_text CHAR_BLOCK_4_MP_SLASH
 
-MainMenuItemText:               pos_text MAIN_MENU_ITEM
-MainMenuSkillsText:             pos_text MAIN_MENU_SKILLS
-MainMenuEquipText:              pos_text MAIN_MENU_EQUIP
-MainMenuRelicText:              pos_text MAIN_MENU_RELIC
-MainMenuStatusText:             pos_text MAIN_MENU_STATUS
-MainMenuConfigText:             pos_text MAIN_MENU_CONFIG
-MainMenuSaveText:               pos_text MAIN_MENU_SAVE
 MainMenuTimeText:               pos_text MAIN_MENU_TIME
 MainMenuColonText:              pos_text MAIN_MENU_COLON
 MainMenuStepsText:              pos_text MAIN_MENU_STEPS

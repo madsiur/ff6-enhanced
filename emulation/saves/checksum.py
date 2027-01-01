@@ -2,10 +2,11 @@
 """
 Fix saved game checksums in a Final Fantasy III (USA) .srm file.
 
-SRAM layout ($306000-$307FFF, 8 KiB .srm file):
-    $0000-$09FF  save slot 1   (maps to RAM $1600-$1FFF)
-    $0A00-$13FF  save slot 2
-    $1400-$1DFF  save slot 3
+SRAM layout, detected from the file size (each slot maps to RAM $1600-$1FFF):
+              vanilla (8 KiB)   expanded (32 KiB)
+    slot 1    $0000-$09FF       $0000-$09FF
+    slot 2    $0A00-$13FF       $2000-$29FF
+    slot 3    $1400-$1DFF       $4000-$49FF
 
 Checksum (C3/19D1): 16-bit sum of slot bytes $000-$9FD, carries discarded,
 stored little-endian at slot offset $9FE-$9FF (RAM $1FFE).
@@ -21,30 +22,34 @@ import argparse
 import shutil
 import sys
 
-SRM_SIZE = 0x2000
+# file size -> distance between slots
+SLOT_STRIDE = {
+    0x2000: 0x0A00,     # vanilla (8 KiB)
+    0x8000: 0x2000,     # expanded (32 KiB)
+}
 SLOT_SIZE = 0xA00
 SLOT_COUNT = 3
 CHECKSUM_OFFSET = 0x9FE  # within a slot
 
 
-def slot_base(slot: int) -> int:
-    return (slot - 1) * SLOT_SIZE
+def slot_base(data: bytes, slot: int) -> int:
+    return (slot - 1) * SLOT_STRIDE[len(data)]
 
 
 def calc_checksum(data: bytes, slot: int) -> int:
-    base = slot_base(slot)
+    base = slot_base(data, slot)
     return sum(data[base:base + CHECKSUM_OFFSET]) & 0xFFFF
 
 
 def stored_checksum(data: bytes, slot: int) -> int:
-    off = slot_base(slot) + CHECKSUM_OFFSET
+    off = slot_base(data, slot) + CHECKSUM_OFFSET
     return int.from_bytes(data[off:off + 2], "little")
 
 
 def is_empty(data: bytes, slot: int) -> bool:
     # an unused slot is filled with one repeated byte (usually $FF or $00);
     # giving it a valid checksum would make the game load garbage
-    base = slot_base(slot)
+    base = slot_base(data, slot)
     body = data[base:base + CHECKSUM_OFFSET]
     return body.count(body[0]) == len(body)
 
@@ -69,8 +74,9 @@ def main() -> int:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
-    if len(data) != SRM_SIZE:
-        print(f"error: expected {SRM_SIZE} bytes, got {len(data)}",
+    if len(data) not in SLOT_STRIDE:
+        sizes = " or ".join(str(size) for size in SLOT_STRIDE)
+        print(f"error: expected {sizes} bytes, got {len(data)}",
               file=sys.stderr)
         return 1
 
@@ -99,7 +105,7 @@ def main() -> int:
             print()
             continue
 
-        off = slot_base(slot) + CHECKSUM_OFFSET
+        off = slot_base(data, slot) + CHECKSUM_OFFSET
         data[off:off + 2] = new.to_bytes(2, "little")
         changed = True
         print(" -> fixed")

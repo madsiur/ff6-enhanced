@@ -40,3 +40,8 @@ emulation/*
 emulation/saves/*
 !emulation/saves/checksum.py
 
+prettify-old
+text/*
+
+!src/text/prettify/prettify.sh
+src/text/prettify/out/
