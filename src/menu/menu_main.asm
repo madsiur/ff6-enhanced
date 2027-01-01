@@ -54,3 +54,5 @@
 .include "shop.asm"
 .include "ending.asm"
 .include "menu_init_2.asm"
+.include "field_menu_pretty.asm"
+.include "menu_pretty.asm"
